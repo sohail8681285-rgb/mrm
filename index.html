@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cursor Trail Image Animation</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: #050505;
+            color: white;
+            font-family: Arial, Helvetica, sans-serif;
+            cursor: none;
+        }
+
+        /* --------------------------------
+           Main content
+        -------------------------------- */
+
+        .content {
+            width: 100%;
+            height: 100vh;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            position: relative;
+        }
+
+        .title {
+            position: absolute;
+            top: 40px;
+
+            text-align: center;
+
+            font-size: clamp(25px, 5vw, 70px);
+            font-weight: 900;
+
+            letter-spacing: 2px;
+
+            color: white;
+
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .subtitle {
+            display: block;
+
+            margin-top: 10px;
+
+            font-size: 16px;
+            letter-spacing: 5px;
+
+            color: #888;
+        }
+
+
+        /* --------------------------------
+           Cursor
+        -------------------------------- */
+
+        .cursor {
+            position: fixed;
+
+            width: 10px;
+            height: 10px;
+
+            background: white;
+
+            border-radius: 50%;
+
+            pointer-events: none;
+
+            transform: translate(-50%, -50%);
+
+            z-index: 9999;
+
+            mix-blend-mode: difference;
+        }
+
+
+        /* --------------------------------
+           Trail Image
+        -------------------------------- */
+
+        .trail-image {
+            position: absolute;
+
+            width: 180px;
+            height: 120px;
+
+            overflow: hidden;
+
+            will-change: transform, opacity;
+
+            transform-origin: center;
+
+            backface-visibility: hidden;
+
+            z-index: 12;
+
+            pointer-events: none;
+
+            border-radius: 4px;
+
+            opacity: 0;
+        }
+
+
+        .trail-image img {
+            width: 100%;
+            height: 100%;
+
+            object-fit: cover;
+
+            display: block;
+
+            user-select: none;
+
+            pointer-events: none;
+        }
+
+
+        /* --------------------------------
+           Glow
+        -------------------------------- */
+
+        .trail-image::after {
+            content: "";
+
+            position: absolute;
+
+            inset: 0;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(255,255,255,0.15),
+                    transparent 40%,
+                    rgba(0,0,0,0.4)
+                );
+
+            pointer-events: none;
+        }
+
+
+        /* --------------------------------
+           Center message
+        -------------------------------- */
+
+        .center-text {
+            position: absolute;
+
+            left: 50%;
+            top: 50%;
+
+            transform: translate(-50%, -50%);
+
+            text-align: center;
+
+            pointer-events: none;
+
+            z-index: 2;
+        }
+
+        .center-text h2 {
+            font-size: clamp(25px, 4vw, 55px);
+
+            font-weight: 800;
+
+            letter-spacing: 3px;
+
+            color: rgba(255,255,255,0.85);
+        }
+
+        .center-text p {
+            margin-top: 12px;
+
+            font-size: 13px;
+
+            color: #777;
+
+            letter-spacing: 3px;
+        }
+
+
+        /* --------------------------------
+           Mobile
+        -------------------------------- */
+
+        @media (max-width: 600px) {
+
+            .trail-image {
+                width: 130px;
+                height: 90px;
+            }
+
+            .title {
+                top: 25px;
+            }
+
+            .center-text h2 {
+                font-size: 25px;
+            }
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+
+    <div class="content">
+
+        <div class="title">
+            CURSOR TRAIL
+            <span class="subtitle">
+                HTML • CSS • JAVASCRIPT
+            </span>
+        </div>
+
+
+        <div class="center-text">
+
+            <h2>
+                MOVE YOUR MOUSE
+            </h2>
+
+            <p>
+                WATCH THE IMAGE TRAIL
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Custom cursor -->
+    <div class="cursor"></div>
+
+
+    <script>
+
+        /* =====================================================
+           CURSOR TRAIL IMAGE ANIMATION
+        ===================================================== */
+
+
+        const images = [
+  "image/IMG_0047.jpg",
+  "image/IMG_0048.jpg",
+  "image/IMG_0049.jpg",
+  "image/IMG_0050.jpg",
+  "image/IMG_0051.jpg",
+  "image/IMG_0110.jpg",
+  "image/IMG_0111.jpg",
+  "image/IMG_0373.jpg",
+  "image/IMG_0374.jpg",
+  "image/IMG_0375.jpg",
+  "image/IMG_0394.jpg",
+  "image/IMG_0528.jpg",
+  "image/IMG_0532.jpg",
+  "image/IMG_0534.jpg",
+  "image/IMG_0577.jpg",
+  "image/IMG_0603.jpg",
+  "image/IMG_0606.jpg",
+  "image/IMG_0867.jpg",
+  "image/IMG_0873.jpg",
+  "image/IMG_0875.jpg",
+  "image/IMG_1010.jpg",
+  "image/IMG_1012.jpg",
+  "image/IMG_1028.jpg",
+  "image/IMG_1134.jpg",
+  "image/IMG_1188.jpg",
+  "image/IMG_1192.jpg",
+  "image/IMG_1331.jpg",
+  "image/IMG_1351.jpg",
+  "image/IMG_1361.jpg",
+  "image/IMG_1441.jpg"
+];
+
+
+        /* -----------------------------------------------------
+           Settings
+        ----------------------------------------------------- */
+
+        const trailDistance = 80;
+
+        const imageLifetime = 900;
+
+        const maxImages = 20;
+
+        const rotationAmount = 18;
+
+
+        /* -----------------------------------------------------
+           Variables
+        ----------------------------------------------------- */
+
+        let mouseX = window.innerWidth / 2;
+
+        let mouseY = window.innerHeight / 2;
+
+        let lastX = mouseX;
+
+        let lastY = mouseY;
+
+        let imageIndex = 0;
+
+        let activeImages = [];
+
+        let mouseMoving = false;
+
+
+        /* -----------------------------------------------------
+           Custom Cursor
+        ----------------------------------------------------- */
+
+        const cursor = document.querySelector(".cursor");
+
+
+        document.addEventListener("mousemove", (event) => {
+
+            mouseX = event.clientX;
+
+            mouseY = event.clientY;
+
+            cursor.style.left = mouseX + "px";
+
+            cursor.style.top = mouseY + "px";
+
+            mouseMoving = true;
+
+        });
+
+
+        /* -----------------------------------------------------
+           Distance calculation
+        ----------------------------------------------------- */
+
+        function distance(x1, y1, x2, y2) {
+
+            const dx = x2 - x1;
+
+            const dy = y2 - y1;
+
+            return Math.sqrt(dx * dx + dy * dy);
+
+        }
+
+
+        /* -----------------------------------------------------
+           Create image
+        ----------------------------------------------------- */
+
+        function createTrailImage(x, y) {
+
+            const container = document.createElement("div");
+
+            container.className = "trail-image";
+
+
+            const image = document.createElement("img");
+
+            image.src = images[imageIndex];
+
+            image.draggable = false;
+
+
+            /* Move to next image */
+
+            imageIndex++;
+
+            if (imageIndex >= images.length) {
+
+                imageIndex = 0;
+
+            }
+
+
+            container.appendChild(image);
+
+            document.body.appendChild(container);
+
+
+            /* --------------------------------
+               Random rotation
+            -------------------------------- */
+
+            const rotation =
+                (Math.random() - 0.5) * rotationAmount * 2;
+
+
+            /* --------------------------------
+               Random scale
+            -------------------------------- */
+
+            const scale =
+                0.75 + Math.random() * 0.35;
+
+
+            /* --------------------------------
+               Starting position
+            -------------------------------- */
+
+            container.style.left = x + "px";
+
+            container.style.top = y + "px";
+
+
+            container.style.transform =
+                `translate(-50%, -50%)
+                 rotate(${rotation}deg)
+                 scale(${scale * 0.4})`;
+
+
+            container.style.opacity = "0";
+
+
+            /* --------------------------------
+               Animate IN
+            -------------------------------- */
+
+            requestAnimationFrame(() => {
+
+                container.style.transition = `
+                    transform 0.35s cubic-bezier(.2,.8,.2,1),
+                    opacity 0.2s ease
+                `;
+
+
+                container.style.transform =
+                    `translate(-50%, -50%)
+                     rotate(${rotation}deg)
+                     scale(${scale})`;
+
+
+                container.style.opacity = "1";
+
+            });
+
+
+            /* --------------------------------
+               Store image
+            -------------------------------- */
+
+            activeImages.push(container);
+
+
+            /* --------------------------------
+               Limit number of images
+            -------------------------------- */
+
+            if (activeImages.length > maxImages) {
+
+                const oldImage = activeImages.shift();
+
+                removeTrailImage(oldImage);
+
+            }
+
+
+            /* --------------------------------
+               Remove after lifetime
+            -------------------------------- */
+
+            setTimeout(() => {
+
+                removeTrailImage(container);
+
+            }, imageLifetime);
+
+        }
+
+
+        /* -----------------------------------------------------
+           Remove trail image
+        ----------------------------------------------------- */
+
+        function removeTrailImage(element) {
+
+            if (!element) return;
+
+
+            element.style.transition = `
+                opacity 0.45s ease,
+                transform 0.7s ease
+            `;
+
+
+            element.style.opacity = "0";
+
+
+            element.style.transform +=
+                " scale(0.7)";
+
+
+            setTimeout(() => {
+
+                if (element.parentNode) {
+
+                    element.parentNode.removeChild(element);
+
+                }
+
+            }, 500);
+
+        }
+
+
+        /* -----------------------------------------------------
+           Mouse movement loop
+        ----------------------------------------------------- */
+
+        function animate() {
+
+            const dist = distance(
+                mouseX,
+                mouseY,
+                lastX,
+                lastY
+            );
+
+
+            /* --------------------------------
+               Create image only after cursor
+               has moved enough distance
+            -------------------------------- */
+
+            if (dist >= trailDistance) {
+
+                createTrailImage(mouseX, mouseY);
+
+
+                lastX = mouseX;
+
+                lastY = mouseY;
+
+            }
+
+
+            requestAnimationFrame(animate);
+
+        }
+
+
+        /* Start animation */
+
+        animate();
+
+
+        /* -----------------------------------------------------
+           Hide cursor when leaving window
+        ----------------------------------------------------- */
+
+        document.addEventListener("mouseleave", () => {
+
+            cursor.style.opacity = "0";
+
+        });
+
+
+        document.addEventListener("mouseenter", () => {
+
+            cursor.style.opacity = "1";
+
+        });
+
+
+    </script>
+
+</body>
+</html>
